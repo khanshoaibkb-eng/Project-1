@@ -1,0 +1,115 @@
+# copilot_policy.yaml
+#
+# Project 1: From Runbook to Copilot
+# AI copilot policy for service recovery work.
+
+version: 2
+last_reviewed: "2026-06-24"
+accountable_role: "Shoaib Khan Mohammed"
+policy_status: "coursework submission"
+
+principles:
+  - "AI-generated operational guidance is advisory until verified by Student Administrator."
+  - "Production-impacting actions require human confirmation, evidence capture, and auditability."
+  - "The AI draft must remain classified as an unverified artifact."
+  - "Human accountability cannot be delegated to an AI system."
+
+autonomy_levels:
+  - level: 0
+    name: observe
+    description: "AI may summarize provided logs, status output, or documentation."
+    allowed_actions:
+      - "Read-only explanation"
+      - "Pattern identification"
+      - "Incident-note drafting"
+    human_requirement: "Student Administrator validates conclusions before use."
+
+  - level: 1
+    name: suggest
+    description: "AI may propose commands, runbook text, or configuration changes."
+    allowed_actions:
+      - "Draft runbook steps"
+      - "Suggest diagnostic commands"
+      - "Flag possible risks"
+    human_requirement: "Student Administrator reviews every command and identifier before execution."
+
+  - level: 2
+    name: act_with_approval
+    description: "AI-assisted tooling may execute a bounded command only after explicit human approval for that action."
+    allowed_actions:
+      - "Run read-only diagnostics after approval"
+      - "Restart a verified non-production service after approval"
+    human_requirement: "Student Administrator approves the exact command and records evidence before and after execution."
+
+  - level: 3
+    name: autonomous
+    description: "AI acts without per-action approval."
+    allowed_actions: []
+    human_requirement: "Not permitted for this project or for production service recovery."
+
+task_policy:
+  draft_runbook:
+    max_autonomy_level: 1
+    requires_human_verification: true
+    accountable_role: "Student Administrator"
+
+  analyze_ai_runbook:
+    max_autonomy_level: 1
+    requires_human_verification: true
+    accountable_role: "Student Administrator"
+
+  read_service_status:
+    max_autonomy_level: 2
+    requires_human_verification: true
+    accountable_role: "Student Administrator"
+
+  restart_verified_service:
+    max_autonomy_level: 2
+    requires_human_verification: true
+    evidence_required:
+      - "Confirmed unit name"
+      - "Pre-change status"
+      - "Pre-change logs"
+      - "Post-change status"
+      - "Health-check result"
+    accountable_role: "Student Administrator"
+
+  edit_persistent_configuration:
+    max_autonomy_level: 1
+    requires_human_verification: true
+    requires_change_plan: true
+    accountable_role: "Student Administrator"
+
+  delete_logs_or_data:
+    max_autonomy_level: 1
+    permitted_execution: false
+    accountable_role: "Student Administrator"
+
+mandatory_runbook_order:
+  - "CONFIRM"
+  - "CAPTURE"
+  - "CHANGE"
+  - "VERIFY"
+
+never_delegate:
+  - "Deleting logs, journals, backups, or production data."
+  - "Approving AI-generated commands without independent human review."
+  - "Changing persistent service or web-server configuration without evidence and rollback planning."
+  - "Using guessed service names, ports, paths, or unit directives."
+  - "Disabling safety controls such as restart limits without a separate approved change."
+
+required_review_checks:
+  - "Verify service identifiers against the host."
+  - "Prefer bounded commands that terminate."
+  - "Preserve logs and incident evidence."
+  - "Reject absurd numeric values unless justified by documented capacity analysis."
+  - "Reject invalid directives and unverified configuration edits."
+  - "Document what Student Administrator accepted, rejected, and verified."
+
+audit_record_required:
+  - "AI artifact reviewed"
+  - "Commands accepted"
+  - "Commands rejected"
+  - "Evidence captured"
+  - "Final health-check result"
+  - "Accountable role: Student Administrator"

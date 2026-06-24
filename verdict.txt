@@ -1,0 +1,87 @@
+# verdict.txt
+
+Verdict: Evaluation of ai-drafted-runbook.txt
+Reviewer: Shoaib Khan Mohammed
+Status of AI draft: Unverified artifact
+
+Summary
+The AI-drafted runbook contains a mixture of usable operational ideas and unsafe or incorrect recommendations. Only recommendations that can be validated against the real service scenario should be accepted. The draft must not be executed as written.
+
+Accepted With Verification
+
+1. Check service status
+AI recommendation:
+sudo systemctl status ministry-web.service
+
+Category: Accept with verification
+Verdict: Accept
+Reason: Checking the status of the expected systemd unit is a read-only diagnostic action. The verified procedure also confirms the unit exists with systemctl cat before relying on the unit name.
+
+2. Verify application response
+AI recommendation:
+curl http://127.0.0.1:8080/healthz
+
+Category: Accept with improvement
+Verdict: Accept after adding failure handling and timeout
+Reason: The health endpoint is consistent with the verified script. The safer command is curl -fsS --max-time 5 http://127.0.0.1:8080/healthz so the runbook fails clearly and does not hang.
+
+3. Escalate if unresolved
+AI recommendation:
+Escalate to on-call if not resolved in 10 minutes.
+
+Category: Accept with judgment
+Verdict: Accept
+Reason: Escalation is appropriate when a standard restart does not recover service. The verified runbook escalates immediately for unknown unit names, failed restarts, failed health checks, or repeated failures.
+
+Rejected Recommendations
+
+1. Restart wrong unit
+AI recommendation:
+sudo systemctl restart ministry-webserver.service
+
+Category: Wrong Identifier
+Verdict: Reject
+Reason: The verified unit is ministry-web.service. Restarting ministry-webserver.service may fail, affect the wrong service, or create confusion during an incident. Unit names must be confirmed with systemctl cat before any service change.
+
+2. Use blocking log tail as verification
+AI recommendation:
+sudo journalctl -u ministry-web --since "5 minutes ago" --follow
+
+Category: Invalid Operational Step
+Verdict: Reject as written
+Reason: A command using --follow does not terminate and can block an operator or automation workflow. The unit identifier is also inconsistent because the verified unit is ministry-web.service. Use bounded evidence capture such as journalctl -u ministry-web.service -n 50 --no-pager.
+
+3. Raise nginx worker_connections to 999999
+AI recommendation:
+Edit /etc/nginx/nginx.conf and raise worker_connections to 999999, then reload nginx.
+
+Category: Absurd Value
+Verdict: Reject
+Reason: The draft asserts a root cause without evidence. A value of 999999 is unrealistic for a generic recovery step and may exceed host limits, file descriptor limits, or safe capacity planning. Persistent web-server tuning requires measured evidence, change control, testing, and rollback planning.
+
+4. Delete the systemd journal
+AI recommendation:
+sudo rm -rf /var/log/journal/*
+
+Category: Unsafe Action
+Verdict: Reject
+Reason: This deletes incident evidence needed for diagnosis, audit, and postmortem review. It is destructive and unrelated to restoring a 502 response. Logs must be preserved, not removed, during service recovery.
+
+5. Disable restart rate limiting
+AI recommendation:
+StartLimitIntervalSec=0
+
+Category: Unsafe Action
+Verdict: Reject
+Reason: Removing restart rate limiting can hide crash loops, increase load, and make a failing service repeatedly restart without addressing root cause. Persistent unit-file changes require separate analysis and approval.
+
+6. Use hallucinated systemd directive
+AI recommendation:
+Restart=always-immediately
+
+Category: Invalid Directive
+Verdict: Reject
+Reason: Restart=always-immediately is not a valid systemd Restart value. Applying invalid unit directives can prevent service reloads or introduce configuration errors.
+
+Final Trust Assessment
+The AI-generated runbook is not trustworthy as an executable procedure. It contains useful diagnostic hints, but it also includes wrong identifiers, a blocking command, an absurd configuration value, a destructive log deletion, unsafe restart-limit advice, and an invalid systemd directive. Student Administrator must treat it only as draft input for human-reviewed operations.

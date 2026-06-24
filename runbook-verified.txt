@@ -1,0 +1,93 @@
+# runbook-verified.txt
+
+Runbook: Recover ministry-web Returning 502 Bad Gateway
+Status: Verified procedure
+Accountable operator: Shoaib Khan Mohammed
+
+Purpose
+This runbook restores the ministry-web front-end service when users report HTTP 502 Bad Gateway responses. It follows the required operational sequence:
+
+CONFIRM -> CAPTURE -> CHANGE -> VERIFY
+
+The AI-drafted runbook is not authoritative. This procedure is based on the verified service name, bounded commands, and human review against the service recovery scenario.
+
+Assumptions
+- The affected service is ministry-web.service.
+- The local health endpoint is http://127.0.0.1:8080/healthz.
+- The operator has sudo privileges for systemctl restart.
+- Student Administrator remains responsible for each command and must stop if observed host state differs from this runbook.
+
+CONFIRM
+1. Confirm the reported symptom from the host:
+
+   curl -fsS --max-time 5 http://127.0.0.1:8080/healthz
+
+   Expected result during the incident: the command fails or returns an unhealthy response.
+
+2. Confirm the systemd unit exists before attempting any change:
+
+   systemctl cat ministry-web.service >/dev/null
+
+   If this command fails, stop. Do not guess a unit name. Escalate with the exact error.
+
+3. Confirm current service state:
+
+   systemctl is-active ministry-web.service
+   systemctl status ministry-web.service --no-pager
+
+CAPTURE
+4. Capture evidence before making changes:
+
+   date -Is
+   systemctl is-active ministry-web.service
+   journalctl -u ministry-web.service -n 50 --no-pager
+
+5. Record the following in the incident notes:
+
+   - Time of verification
+   - Current service state
+   - Health-check result
+   - Most relevant journal messages
+   - The operator: Student Administrator
+
+CHANGE
+6. Restart only the verified systemd unit:
+
+   sudo systemctl restart ministry-web.service
+
+   Do not edit nginx configuration, delete logs, alter restart limits, or change unit files unless a separate diagnosis proves those actions are required and Student Administrator approves a new change plan.
+
+VERIFY
+7. Wait briefly for the service to bind and initialize:
+
+   sleep 3
+
+8. Confirm the service is active:
+
+   systemctl is-active ministry-web.service
+
+9. Confirm the application health endpoint responds:
+
+   curl -fsS --max-time 5 http://127.0.0.1:8080/healthz
+
+10. Capture post-change evidence:
+
+    date -Is
+    journalctl -u ministry-web.service -n 50 --no-pager
+
+Success Criteria
+- ministry-web.service reports active.
+- The health endpoint returns successfully.
+- No new critical errors appear in the recent service journal.
+
+Escalation Criteria
+Escalate if any of the following occur:
+
+- The unit ministry-web.service does not exist.
+- The restart fails.
+- The service is active but the health endpoint still fails.
+- The service repeatedly restarts or fails again after recovery.
+- The observed issue differs from a standard service restart scenario.
+
+Rollback and Safety Notes
+This runbook does not delete evidence, disable limits, or make persistent configuration edits. If restart worsens the incident, capture current status and logs, then escalate. Student Administrator must preserve logs for troubleshooting and post-incident review.
